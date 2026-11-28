@@ -39,6 +39,8 @@ import { TaskRow, lastDoneText } from '@/ui/tasks/TaskRow'
 import { Toast } from '@/ui/tasks/Toast'
 import { useTaskDrag } from '@/ui/tasks/useTaskDrag'
 import { shortNamer } from '@/engine/people'
+import { dayHoursOf, formatSize, projectSize, type ProjectSize } from '@/engine/effort'
+import { EstimatePicker } from '@/ui/tasks/EstimatePicker'
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 
@@ -81,6 +83,8 @@ export default function TaskPage() {
 
   const project = task.projectId ? state.tasks[task.projectId] : undefined
   const isProject = isProjectTask(task)
+  const dayHours = dayHoursOf(state.farm)
+  const size = projectSize(state, task)
   const subtasks = live
     .tasks(state)
     .filter((t) => t.projectId === task.id)
@@ -371,22 +375,6 @@ export default function TaskPage() {
               />
             </Field>
           )}
-          <Field
-            label="Usually takes (minutes)"
-            hint={
-              task.bucket === 'recurring'
-                ? 'With this set, one tap logs it.'
-                : 'Default for the log.'
-            }
-          >
-            <NumberInput
-              value={task.estimatedMinutes ?? 0}
-              min={0}
-              max={1440}
-              step={5}
-              onChange={(n) => updateTask(task.id, { estimatedMinutes: n > 0 ? n : null })}
-            />
-          </Field>
           <label className="flex items-center gap-2 self-end pb-2 text-sm">
             <input
               type="checkbox"
@@ -396,6 +384,17 @@ export default function TaskPage() {
             Needs discussion
           </label>
         </div>
+        {isProject && size.fromSteps ? (
+          <ProjectSizeLine size={size} dayHours={dayHours} />
+        ) : (
+          <>
+            <EstimatePicker
+              task={task}
+              label={isProject ? 'Rough size, until its steps have estimates' : 'Takes'}
+            />
+            {isProject && <ProjectSizeLine size={size} dayHours={dayHours} />}
+          </>
+        )}
         <Field label="Notes">
           <textarea
             className={clsx(inputClass, 'min-h-20')}
@@ -521,5 +520,29 @@ export default function TaskPage() {
         />
       )}
     </div>
+  )
+}
+
+/** "~2 days left of ~5 · 2 steps not sized": a project's size, from its steps or its own. */
+function ProjectSizeLine({ size, dayHours }: { size: ProjectSize; dayHours: number }) {
+  if (size.total === undefined) return null
+  const parts = [
+    size.left === size.total
+      ? `${formatSize(size.total, dayHours)} of crew time`
+      : `${formatSize(size.left ?? 0, dayHours)} left of ${formatSize(size.total, dayHours)}`,
+  ]
+  if (size.unsized) {
+    parts.push(`${size.unsized} ${size.unsized === 1 ? 'step' : 'steps'} not sized`)
+  }
+  return (
+    <p className="text-sm text-stone-600 dark:text-stone-300">
+      <span className="text-stone-500 dark:text-stone-400">Size: </span>
+      {parts.join(' · ')}
+      {size.fromSteps && (
+        <span className="block text-xs text-stone-400 dark:text-stone-500">
+          Added up from its subtasks' estimates.
+        </span>
+      )}
+    </p>
   )
 }

@@ -5,12 +5,13 @@ import { live } from '@/events/reduce'
 import { useDevice } from '@/state/device'
 import { createPerson, setCurrentPerson, updatePerson } from '@/state/people'
 import { addCategory, setBucketName } from '@/state/taskActions'
-import { setWorkDays } from '@/state/planActions'
+import { setDayHours, setWorkDays } from '@/state/planActions'
+import { dayHoursOf } from '@/engine/effort'
 import { workDaysOf } from '@/engine/plan'
 import { bucketName } from '@/engine/tasks'
 import { CATEGORIES } from '@/model/categories'
 import { BUCKETS, DEFAULT_BUCKET_NAMES } from '@/model/types'
-import { Button, Card, Field, Pill, inputClass } from '@/ui/components'
+import { Button, Card, Field, NumberInput, Pill, inputClass } from '@/ui/components'
 
 /** Who works here, and which of them this device logs as. */
 export function PeopleCard() {
@@ -168,6 +169,22 @@ function WorkDays() {
             </button>
           )
         })}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <span>A working day is about</span>
+        <NumberInput
+          value={dayHoursOf(farm)}
+          min={1}
+          max={24}
+          step={0.5}
+          unit="h"
+          ariaLabel="Hours in a working day"
+          className="w-24"
+          onChange={(n) => setDayHours(n > 0 ? n : null)}
+        />
+        <span className="text-xs text-stone-500 dark:text-stone-400">
+          Turns estimates in days into hours.
+        </span>
       </div>
     </div>
   )

@@ -78,6 +78,7 @@ useful it might be to a farm.
 | 2026-09-19 | The person a device logs as comes from the Google sign-in: matched to a person by email or name the first time a log is filed, created if new, remembered per device, switchable with one tap on every done sheet. | No separate "who are you" step; the owner who rarely carries the phone is still one tap away. |
 | 2026-10-05 | A week planner: tasks are put on working days, not times; unfinished ones roll to the next working day by computation, not by written events; the phone's home becomes Today. Anyone can plan; no roles. See §3.10. | Threefold wants "what is on my plate today" in front of everyone, with two or three tasks a day across a small crew. Computed rollover means no overnight job and no two phones disagreeing. |
 | 2026-10-05 | A task that has rolled three working days stops riding along and asks "Still on?"; tasks with no owner say "Anyone" with "I'll take it"; nothing shows who was late. | Rollover piles and unclaimed work are what make shared lists get ignored; visible blame is what makes them resented. |
+| 2026-11-28 | A season planner (§3.11): work is put on weeks, 20 weeks ahead, against the crew time each week has. Projects get no start or due dates; when the work is placed is the plan. Estimates are crew time, a duration times the people it takes. Projects can come back every year by themselves. | Winter is project season. A manager wants to see that the off-season work is all placed and the weeks are full but not overfull; dates typed onto projects would be a second plan to keep in step with the first. |
 | 2026-09-17 | Sign-in is a server-side OAuth code flow. The session comes back to the app as a one-time code in the return URL and is kept as a bearer token, never a cookie. | Popups do not work inside an installed iPhone app and Google's browser-only tokens expire hourly; a code in the URL works whichever browsing context ran Google's page. |
 
 ---
@@ -583,9 +584,145 @@ avoids.
   tasks are on its days, which days are still empty, and how many have no one.
 
 **Not doing, and why.** Times of day (that is a calendar, and the farm does not run on one).
-Notifications (decided 2026-09-16: no daily nudge). Planning beyond this week. Per-person
+Notifications (decided 2026-09-16: no daily nudge). Planning in weeks is §3.11. Per-person
 working days and days off (later, if a crew needs it). Plates placed on days automatically
 (they already surface when due, under Keep up with).
+
+### 3.11 The season planner (designed 2026-11-28, not built)
+
+Winter at Threefold is project season: little harvest or upkeep, and most of the crew's time
+goes to projects lasting from a day to a few weeks. Some come back every year with the same
+steps (winterizing the greenhouse, keeping up the other property); others happen once. The
+manager wants to lay the season out ahead of time and see two things at a glance: that all
+of the off-season's work is placed somewhere, and that no week is booked well past what the
+crew can do. The same holds for farms whose project season is summer, so nothing here is
+tied to winter.
+
+**No dates on projects.** A project gets no start or due date. The manager places its work on
+weeks, and that placement is the plan: the week its last step sits in is, in effect, its
+deadline, and moving work moves it. Typed dates would be a second plan to keep in step with
+the first. The app never enforces a deadline; it shows whether the weeks hold what has been
+put on them, and the manager decides.
+
+**Estimates are crew time.** A crew talks in "a two-person job, about four hours", so an
+estimate is a duration and a crew size, and its size is the product, in person-hours.
+
+- A task keeps `estimatedMinutes` (the duration for each person, which one-tap check-off
+  already logs) and gains `crew`, the people it takes, 1 if unset. Its size is
+  `estimatedMinutes × crew`.
+- Entry is two rows of chips on the task page, with a custom box for anything else:
+  duration *1 h, 2 h, 4 h, ½ day, 1 day, 2 days, 3 days, 1 week*, and people *1, 2, 3, 4*. Days
+  convert with the farm's **working day length** (`farm.dayHours`, default 8, next to the
+  working days in Settings), and a week is the farm's working days. The task shows it as
+  said: "2 people · 4 h", "1 person · 3 days".
+- Sizes read in hours under a working day and in days above it: "~6 h", "~3½ days". Days of
+  crew time are person-days, which the page says once in small print.
+- **A project's size** is the sum of its steps' sizes once any step has an estimate, and the
+  project's own estimate until then, so a project can be sized roughly before it is broken
+  down. It shows what is left ("~2 days left of ~5"), from its open steps, and names steps
+  with no estimate ("2 steps not sized"), which count as nothing until they are.
+- Logged hours are already person-hours (`hoursOf`), so estimate and actual compare directly,
+  on the project page and, for yearly projects, from one year to the next.
+
+**Weeks are where the season is planned.** A task gains `plannedWeek`, the Monday of a week.
+It is the coarse form of `plannedFor`, which still puts work on a day.
+
+- Anything that can go on a day can go on a week: a one-off task, a step, or a project with
+  no steps. A project with steps is a holder (§3.10): placing it on a week places all of its
+  unplaced open steps there, and its steps can then be spread across weeks one by one.
+- A task's week is the week of its `plannedFor` when it has one, else `plannedWeek`.
+  Putting it on a day in another week clears `plannedWeek`; taking it off a day leaves the
+  week it was planned for.
+- **Unfinished work rolls**, computed as on days: a step placed on a week now past shows in
+  this week, marked with how many weeks it has slid, and counts against this week. Nothing
+  is written.
+- When its week comes round, placed work shows on the Week board at the top of the tray as
+  **Planned for this week**, ready to go on days, and on Today as one line, *Also this week*.
+  Week placement replaces nothing in the day planner.
+
+**Each week has a crew-time budget, from each person's own pattern.** Crews change shape with
+the season: Threefold works four days a week (Monday off), and a worker who is near full time
+in the growing season may drop to two or three days in winter. So capacity is built from
+people, not from the farm's working days alone.
+
+- Each person has **the days they usually work** and **hours in their day**, set on their
+  card in Settings (`Person.workDays`, `Person.dayHours`). Both default to the farm's: its
+  working days and its working day length (`farm.dayHours`, default 8).
+- A person can have **a second pattern for some months** ("Nov to Mar: Tue, Wed"),
+  `Person.seasonal: { months, workDays, dayHours? }`, using the month picker plates use. In
+  those months it replaces their usual one. One extra pattern covers the winter-hours case;
+  more can come later if a farm needs them.
+- **Days off** for a particular week (Christmas, a week at the other property) are set by
+  tapping a week's budget and choosing days per person: `farm.weekCrew`, keyed by the week's
+  Monday, then by person, as days available that week.
+- A week's capacity is the sum over active people of the days they work that week, from
+  their pattern or the week's override, and only on the farm's working days, times their
+  hours in a day.
+- The farm's working days still decide where unfinished work rolls (§3.10); a person's days
+  only size the budget. Who does what stays a matter for days.
+
+**How full a week is**: booked (the sizes of everything on it, rolled work included) over its
+capacity. Under 75 % reads *room*, 75 to 105 % *booked*, 105 to 120 % *a little over* in
+amber, and above that *overbooked* in red (agreed with Tim 2026-11-28). "Booked up but not
+overbooked significantly" is the green band; a bit over is allowed and visible, not refused.
+
+**Upkeep counts where it is scheduled, and nowhere else** (Tim, 2026-11-28). Nothing is set
+aside by formula. A plate counts against a week when it is on one of that week's days or has
+been placed on the week, like anything else, so weekly planning and season planning together
+are the schedule. A plate can be placed on a week in the Season view as "keep up with this
+week"; a plate in season with an estimate shows in the tray with how often it usually comes
+round, as a reminder that it needs room. The cost is that far weeks look emptier than they
+will be, which the *room* band leaves space for.
+
+**The Season view.** A third view beside Week and Lists, desktop first.
+
+- One row per week for the next 20 weeks (about five months), grouped by month: "Week of Dec
+  1", its booking bar ("38 of 48 h · booked"), and its work as chips, steps grouped under
+  their project's name with a size each.
+- A tray down the side holds what is not on a week yet: projects first (with their size and
+  how many steps are unplaced), then the other lists, as on the Week board. Drag from the
+  tray onto a week, between weeks, or back to the tray.
+- A header answers the manager's question in one line: "Next 20 weeks: 14 of 18 projects
+  placed · 4 not placed (~9 days) · 2 weeks over · 3 steps not sized". Each part is a link to
+  what it counts.
+- Dragging shows the effect before the drop: the target week's bar grows as the work is held
+  over it.
+- On a phone the Season view is the same weeks as a list with their bars; tapping a week
+  opens its work. A task page gets a **Week** picker (weeks grouped by month) beside its Day
+  chips, so a phone can place work without dragging.
+
+**Projects that come back every year.** A project can be marked **Every year** with the months
+it usually happens in (the month picker plates use, stored in `seasonMonths`, and a new
+`repeatsYearly`).
+
+- When it is done, nothing changes until a month before its first month (Tim,
+  2026-11-28: nearer the time, not as soon as the Season view could show it). Then a fresh
+  copy appears by itself, open, with every step unchecked, ready to be placed.
+  Last year's copy stays done, with its logs.
+- The copy carries an **↻ Every year** chip, saying why it appeared: "Comes back every
+  November. Last year: ~26 h over 3 weeks."
+- Each step keeps last year's estimate and shows last year's actual beside it ("est. 6 h ·
+  last year 9 h"), so estimates for recurring work settle into real numbers within a year or
+  two. Steps added or removed last year carry forward, because each copy is made from the
+  latest one.
+- Copies are made by whichever device notices first, so their ids are derived, not random
+  (the latest copy's id with the year), and two phones making the same copy make the same
+  task. Turning off *Every year* stops future copies.
+
+**Events.** Task: `crew`, `plannedWeek`, `repeatsYearly`, and `copyOf` (the copy it was made
+from). Person: `workDays`, `dayHours`, `seasonal`. Farm: `dayHours`, `weekCrew`. As with the week planner, a build older
+than this sets the new fields aside, so every phone must be updated before they are used.
+
+**Not doing, and why.** Start and due dates on projects (placement is the plan). Spreading
+one task over several weeks (a task bigger than a week should be broken into steps; the
+Season view says so when one is placed). Per-hour scheduling and dependencies between steps
+(a Gantt chart is more than a small crew needs, and keeping it true is a job of its own).
+Splitting capacity by skill or person: the budget is the crew's, and who does what is
+decided on days.
+
+**Settled with Tim 2026-11-28.** A per-person working pattern with one seasonal alternative
+and per-week days off; the booking bands; upkeep counting only where it is scheduled; a yearly
+project coming back a month before its months.
 
 ---
 
@@ -1053,7 +1190,17 @@ Each iteration is usable on its own.
    with planning.
    Built 2026-10-05 (0.9.0); see "As built" in §3.10.
    *Done when:* the crew opens the app in the morning to see the day.
-8. **Later candidates.** NFC tag kit and printing, weather snapshot on spray logs, voice
+8. **Season planner.** §3.11, in four parts, each usable on its own: (a) crew-time
+   estimates on tasks and projects, project sizes and what is left, and the working day
+   length; (b) yearly projects that come back by themselves; (c) the Season view: weeks,
+   placement, budgets from each person's working pattern, days off, the header; (d) placed work showing on
+   the Week board and Today when its week comes.
+   Part (a) built 2026-11-28 (0.9.6): `engine/effort.ts`, the estimate picker on the task
+   page, project sizes on the task page and in lists, crew time in the day totals, and the
+   working day length in Settings.
+   *Done when:* the manager can see the off-season laid out, all of it placed, with no week
+   badly overbooked.
+9. **Later candidates.** NFC tag kit and printing, weather snapshot on spray logs, voice
    entry parsed to a log, Bluetooth scale, box labels with QR for harvest entry, a donation
    link on the About page, a bring-your-own-Google-key option per farm if the shared quota
    gets tight, import of a farm's own drone orthomosaic as a permanent offline basemap.

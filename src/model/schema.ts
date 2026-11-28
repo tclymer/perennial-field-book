@@ -254,6 +254,7 @@ export const farmPatch = z.object({
   coverage: z.record(short.min(1), z.enum(['complete', 'partial', 'untracked'])).optional(),
   costItemMap: z.record(id, z.record(short.min(1), short)).optional(),
   workDays: z.array(z.number().int().min(1).max(7)).max(7).optional(),
+  dayHours: z.number().min(1).max(24).optional(),
 })
 
 /**
@@ -339,6 +340,7 @@ export const taskCreate = z.object({
   plannedFor: isoDate.optional(),
   addedBy: id.optional(),
   estimatedMinutes: minutes.optional(),
+  crew: z.number().int().min(1).max(20).optional(),
   notes: text.optional(),
   done: z.boolean().optional(),
   doneAt: isoDate.optional(),
@@ -359,6 +361,7 @@ export const taskPatch = z.object({
   restUntil: isoDate.nullable().optional(),
   plannedFor: isoDate.nullable().optional(),
   estimatedMinutes: minutes.nullable().optional(),
+  crew: z.number().int().min(1).max(20).nullable().optional(),
   notes: text.nullable().optional(),
   done: z.boolean().nullable().optional(),
   doneAt: isoDate.nullable().optional(),

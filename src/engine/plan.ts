@@ -187,7 +187,8 @@ export function weekPlan(state: FarmState, today: string): WeekPlan {
       continue
     }
     day.open.push(item)
-    day.minutes += task.estimatedMinutes ?? 0
+    // Crew time: a two-person hour is two hours of the day's work.
+    day.minutes += (task.estimatedMinutes ?? 0) * Math.max(1, task.crew ?? 1)
   }
   for (const d of days.values()) {
     d.open.sort(byOrder)

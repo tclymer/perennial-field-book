@@ -128,6 +128,11 @@ function logOnly(
   return logId
 }
 
+/** Hours in the farm's working day; nothing for the default. */
+export function setDayHours(hours: number | null): void {
+  commit([{ type: 'farm.patch', payload: { dayHours: hours && hours > 0 ? hours : undefined } }])
+}
+
 export function setWorkDays(days: number[]): void {
   const sorted = [...new Set(days)].filter((d) => d >= 1 && d <= 7).sort()
   commit([{ type: 'farm.patch', payload: { workDays: sorted } }])

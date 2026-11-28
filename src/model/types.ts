@@ -242,6 +242,8 @@ export interface Task extends Stamped {
   addedBy?: string
   /** Default log duration; a recurring task with one logs on a single tap. */
   estimatedMinutes?: number
+  /** People the job takes; its size is `estimatedMinutes × crew` (DESIGN.md §3.11). */
+  crew?: number
   notes?: string
   /** One-off tasks only; a recurring task's "last done" comes from its logs. */
   done?: boolean
@@ -317,6 +319,8 @@ export interface FarmMeta {
   costItemMap?: Record<string, Record<string, string>>
   /** ISO weekdays the farm plans work on, Monday 1 to Sunday 7. Absent: Monday to Friday. */
   workDays?: number[]
+  /** Hours in a working day, which turns "2 days" into hours. Absent: 8. */
+  dayHours?: number
 }
 
 /**

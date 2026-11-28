@@ -222,6 +222,38 @@ describe('the task page', () => {
   })
 })
 
+describe('crew-time estimates', () => {
+  it('sets how long a job takes and how many people, and shows the crew time', async () => {
+    const id = quickAdd('winterize the greenhouse', 'soon')!
+    await open(`#/tasks/${id}`)
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: '4 h' }))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '2 people' }))
+    })
+    expect(s().tasks[id]!.estimatedMinutes).toBe(240)
+    expect(s().tasks[id]!.crew).toBe(2)
+    expect(screen.getByText(/2 people · 4 h: ~1 day of crew time/)).toBeTruthy()
+    const other = screen.getByRole('textbox', { name: /other duration/i })
+    await act(async () => {
+      fireEvent.change(other, { target: { value: '2.5 days' } })
+      fireEvent.keyDown(other, { key: 'Enter' })
+    })
+    expect(s().tasks[id]!.estimatedMinutes).toBe(1200)
+  })
+
+  it("adds a project's size up from its subtasks", async () => {
+    const project = quickAdd('rebuild the shed', 'project')!
+    const a = quickAdd('pour the footings', 'soon', project)!
+    quickAdd('frame the walls', 'soon', project)
+    patch(a, { estimatedMinutes: 480, crew: 2 })
+    await open(`#/tasks/${project}`)
+    expect(await screen.findByText(/~2 days of crew time · 1 step not sized/)).toBeTruthy()
+    expect(screen.getByText(/2 people · 1 day/)).toBeTruthy()
+  })
+})
+
 describe('the desktop week', () => {
   it('plans a task by dropping it on a day, and takes it off on the tray', async () => {
     const id = quickAdd('clean the cooler', 'soon')!

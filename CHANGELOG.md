@@ -4,6 +4,20 @@ One entry per release of Perennial Field Book, newest first. The version is show
 under Settings. Each release is also a tag on GitHub (`v0.8.7` and so on), so the code as it
 stood at any release can be looked at or compared with another.
 
+## 0.9.6 (2026-11-28)
+
+The first part of the season planner: sizing work in crew time.
+
+- **Estimates say how long and how many people.** A task's page has a row of durations (1 h
+  up to 1 week, or type your own, like "90 min" or "2.5 days") and a row of people (1 to 4).
+  "2 people · 4 h" is a day of crew time. The estimate shows on the task in its list.
+- **Projects add up their subtasks.** A project shows its size and what is left, like "~2
+  days left of ~5", and how many subtasks still have no estimate. Before it has sized
+  subtasks, a project can take a rough size of its own.
+- The Week view's day totals count crew time, so a two-person hour counts as two.
+- Settings has the length of a working day (8 hours to start), next to the working days. It
+  turns estimates in days into hours.
+
 ## 0.9.5 (2026-11-17)
 
 - **People go by first name.** The owner dropdowns, Today's headings, the people buttons when
