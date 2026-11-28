@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { ensureYearlyCopies } from '@/state/yearlyActions'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { APP_NAME, APP_VERSION } from '@/version'
 import { useFarmStore } from '@/state/store'
-import { reconcilePlantedBlocks } from '@/state/actions'
+import { reconcilePlantedBlocks, today } from '@/state/actions'
 import { installSyncTriggers, refreshSyncStatus, syncNow } from '@/sync/engine'
 import { SyncDot } from './SyncDot'
 import { HeaderSearch } from './HeaderSearch'
@@ -94,7 +95,12 @@ export default function Layout() {
   // Sync: once on open, then after writes, on reconnect, when visible again, and on a timer.
   useEffect(() => installSyncTriggers(), [])
   useEffect(() => {
-    if (hydrated && farmId) void refreshSyncStatus().then(() => syncNow('open'))
+    if (!hydrated || !farmId) return
+    // Yearly projects due a fresh copy get one once the first sync has brought in any copy
+    // another phone already made.
+    void refreshSyncStatus()
+      .then(() => syncNow('open'))
+      .finally(() => ensureYearlyCopies(today()))
   }, [hydrated, farmId])
 
   // Each page gets its own tab title, and focus moves to the page on navigation.

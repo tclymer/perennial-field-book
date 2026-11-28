@@ -4,6 +4,21 @@ One entry per release of Perennial Field Book, newest first. The version is show
 under Settings. Each release is also a tag on GitHub (`v0.8.7` and so on), so the code as it
 stood at any release can be looked at or compared with another.
 
+## 0.9.7 (2026-11-28)
+
+The second part of the season planner: projects that come back every year.
+
+- **A project can be marked "Every year".** Give it its months (November, say) and tick
+  Every year on its page. Once it is done, a fresh copy appears by itself a month before
+  its months come round, with every subtask unchecked and their estimates kept. Last year's
+  copy stays done, with everything logged on it.
+- The copy is marked **↻ every year** in the Projects list, and its page says when it comes
+  back and how long it took last time ("Last time: ~26 h over 3 weeks").
+- Each subtask shows last year's logged hours beside its estimate, so estimates for yearly
+  work get closer to the truth each year.
+- To stop one coming back, untick Every year on this year's copy. Deleting a copy does not
+  bring it back.
+
 ## 0.9.6 (2026-11-28)
 
 The first part of the season planner: sizing work in crew time.

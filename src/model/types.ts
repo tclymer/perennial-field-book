@@ -244,6 +244,10 @@ export interface Task extends Stamped {
   estimatedMinutes?: number
   /** People the job takes; its size is `estimatedMinutes × crew` (DESIGN.md §3.11). */
   crew?: number
+  /** A project that comes back every year in its `seasonMonths` (DESIGN.md §3.11). */
+  repeatsYearly?: boolean
+  /** The task this one was copied from, last year's, for a yearly project and its steps. */
+  copyOf?: string
   notes?: string
   /** One-off tasks only; a recurring task's "last done" comes from its logs. */
   done?: boolean

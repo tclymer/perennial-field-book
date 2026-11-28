@@ -12,6 +12,7 @@ import { SeasonDone, monthName } from './SeasonDone'
 import { useTaskDrag, type DropIndicator } from './useTaskDrag'
 import { shortNamer } from '@/engine/people'
 import { dayHoursOf, describeEstimate, formatSize, projectSize } from '@/engine/effort'
+import { lastYearHours, lastYearText, yearlyNote } from '@/engine/yearly'
 
 /** "last done 3 days ago", "never done", for a recurring task. */
 export function lastDoneText(
@@ -75,7 +76,7 @@ export function TaskRow({
     .sort((a, b) => Number(a.done ?? false) - Number(b.done ?? false) || a.order - b.order)
   const openChildren = children.filter((t) => !t.done)
 
-  const chips: { text: string; tone?: 'warn' | 'muted' }[] = []
+  const chips: { text: string; tone?: 'warn' | 'muted'; title?: string }[] = []
   const resting = recurring && isResting(task, today)
   if (resting) {
     chips.push({
@@ -91,6 +92,9 @@ export function TaskRow({
   for (const t of task.targets) chips.push({ text: targetLabel(state, t) })
   if (task.category) chips.push({ text: categoryLabel(task.category, state.farm?.categories) })
   if (task.ownerId) chips.push({ text: shortNamer(state)(task.ownerId) ?? 'owner' })
+  if (isProject(task) && task.repeatsYearly) {
+    chips.push({ text: '↻ every year', tone: 'muted', title: yearlyNote(state, task) })
+  }
   if (isProject(task)) {
     const size = projectSize(state, task)
     if (size.left !== undefined && !task.done) {
@@ -99,6 +103,8 @@ export function TaskRow({
   } else {
     const estimate = describeEstimate(task, dayHoursOf(state.farm))
     if (estimate) chips.push({ text: estimate, tone: 'muted' })
+    const before = lastYearHours(state, task)
+    if (before) chips.push({ text: lastYearText(before), tone: 'muted' })
   }
   if (task.season) chips.push({ text: task.season, tone: 'muted' })
   if (task.needsDiscussion) chips.push({ text: 'discuss', tone: 'warn' })
@@ -148,6 +154,7 @@ export function TaskRow({
             {chips.map((c, i) => (
               <span
                 key={i}
+                title={c.title}
                 className={clsx(
                   'rounded-full px-2 py-0.5',
                   c.tone === 'warn'

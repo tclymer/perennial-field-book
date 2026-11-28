@@ -1198,6 +1198,11 @@ Each iteration is usable on its own.
    Part (a) built 2026-11-28 (0.9.6): `engine/effort.ts`, the estimate picker on the task
    page, project sizes on the task page and in lists, crew time in the day totals, and the
    working day length in Settings.
+   Part (b) built 2026-11-28 (0.9.7): `engine/yearly.ts`. A copy is due from the first of the
+   month before its first month (the month whose month before is not in its months, so "Nov
+   to Feb" starts in November), counted from at least two months after the last copy was
+   done; ids are `<original id>~<year>`; a project with any copy, deleted or not, is not
+   copied again. The check runs when the farm opens, after the first sync.
    *Done when:* the manager can see the off-season laid out, all of it placed, with no week
    badly overbooked.
 9. **Later candidates.** NFC tag kit and printing, weather snapshot on spray logs, voice

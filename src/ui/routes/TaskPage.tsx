@@ -41,6 +41,7 @@ import { useTaskDrag } from '@/ui/tasks/useTaskDrag'
 import { shortNamer } from '@/engine/people'
 import { dayHoursOf, formatSize, projectSize, type ProjectSize } from '@/engine/effort'
 import { EstimatePicker } from '@/ui/tasks/EstimatePicker'
+import { yearlyNote } from '@/engine/yearly'
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 
@@ -363,6 +364,25 @@ export default function TaskPage() {
             </div>
           </div>
         </div>
+        {isProject && (
+          <div className="flex flex-col gap-1 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={task.repeatsYearly ?? false}
+                onChange={(e) => updateTask(task.id, { repeatsYearly: e.target.checked || null })}
+              />
+              Every year
+            </label>
+            <span className="text-xs text-stone-500 dark:text-stone-400">
+              {task.repeatsYearly
+                ? task.seasonMonths?.length
+                  ? yearlyNote(state, task)
+                  : 'Pick its months above, so it knows when to come back.'
+                : 'A project done each year with the same steps comes back by itself, a month before its months.'}
+            </span>
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
           {task.bucket === 'recurring' && (
             <Field label="Every (days)" hint="Optional. Adds a due hint.">
