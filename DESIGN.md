@@ -1203,6 +1203,13 @@ Each iteration is usable on its own.
    to Feb" starts in November), counted from at least two months after the last copy was
    done; ids are `<original id>~<year>`; a project with any copy, deleted or not, is not
    copied again. The check runs when the farm opens, after the first sync.
+   Parts (c) and (d) built 2026-11-28 (0.9.8): `engine/season.ts` (`seasonPlan`, `crewWeek`,
+   `patternOn`, `band`), `placeOnWeek` and `setWeekCrew`, the Season view
+   (`ui/plan/SeasonBoard.tsx`), the Week picker on the task page, work patterns under each
+   person in Settings, "Planned for this week" and next in the Week board's tray, and "No day
+   yet" on Today. As built: a day-planned task left on a past day also slides into this
+   week in the Season view, as it does on Today; the week under way counts only its days from
+   the plan day on; "Back to the list" now also takes a task off its week.
    *Done when:* the manager can see the off-season laid out, all of it placed, with no week
    badly overbooked.
 9. **Later candidates.** NFC tag kit and printing, weather snapshot on spray logs, voice

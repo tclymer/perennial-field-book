@@ -42,6 +42,7 @@ import { shortNamer } from '@/engine/people'
 import { dayHoursOf, formatSize, projectSize, type ProjectSize } from '@/engine/effort'
 import { EstimatePicker } from '@/ui/tasks/EstimatePicker'
 import { yearlyNote } from '@/engine/yearly'
+import { WeekPicker } from '@/ui/plan/WeekPicker'
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 
@@ -312,6 +313,7 @@ export default function TaskPage() {
             </span>
           </div>
         )}
+        {!task.done && <WeekPicker task={task} today={date} />}
         {task.addedBy && state.people[task.addedBy] && (
           <p className="text-xs text-stone-500 dark:text-stone-400">
             Added by {nameOf(task.addedBy)}

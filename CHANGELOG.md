@@ -4,6 +4,33 @@ One entry per release of Perennial Field Book, newest first. The version is show
 under Settings. Each release is also a tag on GitHub (`v0.8.7` and so on), so the code as it
 stood at any release can be looked at or compared with another.
 
+## 0.9.8 (2026-11-28)
+
+The rest of the season planner: planning the next five months in weeks.
+
+- **A Season view** beside Week and Lists on the Tasks page (on a phone too). It shows the
+  next 20 weeks, grouped by month. Each week has a bar of the crew time placed on it against
+  the crew time it has, and reads _room_, _booked_, _a little over_ (amber) or _overbooked_
+  (red).
+- **Drag work onto weeks** from the "Not on a week" list down the side. Dropping a project
+  puts all its subtasks that are on no week there; drag single subtasks to spread a project
+  over several weeks. While you hold something over a week, its bar shows how full the week
+  would be.
+- **A one-line summary** at the top: how many projects are placed, how much is not placed
+  yet, how many weeks are over, and what still has no estimate (each one a link).
+- **Each person's working days.** Under each person in Settings, "Works Tue, Wed, Thu, Fri ·
+  8 h" opens their usual days and hours, and a different pattern for some months (two days a
+  week in winter, say). Only the farm's working days count.
+- **Days off for one week:** tap a week's hours in the Season view to set how many days each
+  person has that week.
+- Unfinished work in a week that has passed slides into this week, marked with how many
+  weeks it slid.
+- A task's page has a **Week** list for placing it without dragging; a project's places its
+  subtasks. Tasks on a week say "week of Dec 7" in their list.
+- **When its week comes,** placed work waits at the top of the Week view's side list
+  ("Planned for this week", and next week), and on Today as **No day yet**, with day buttons
+  to put each on a day.
+
 ## 0.9.7 (2026-11-28)
 
 The second part of the season planner: projects that come back every year.

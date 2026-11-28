@@ -25,6 +25,7 @@ import { TaskRow } from '@/ui/tasks/TaskRow'
 import { Toast } from '@/ui/tasks/Toast'
 import { useTaskDrag } from '@/ui/tasks/useTaskDrag'
 import { WeekBoard } from '@/ui/plan/WeekBoard'
+import { SeasonBoard } from '@/ui/plan/SeasonBoard'
 import WeekPage from './WeekPage'
 
 /** The lists that carry the week go across the top; the slower two sit below them. */
@@ -46,6 +47,8 @@ function TasksBoard() {
   const picked = (params.get('bucket') as Bucket | null) ?? 'now'
   // The week is what a desktop opens on; a link to one list opens the lists.
   const view = params.get('view') ?? (params.get('bucket') ? 'lists' : 'week')
+  // A phone has no week board here: Today is its week.
+  const shownView = !isDesktop && view === 'week' ? 'lists' : view
   const date = today()
   const [sheet, setSheet] = useState<Task | null>(null)
   const [toast, setToast] = useState<{ message: string; undo?: NewEvent[] } | null>(null)
@@ -83,22 +86,23 @@ function TasksBoard() {
         </Link>
       </PageHeader>
 
-      {isDesktop && (
+      {
         <div className="flex gap-1.5" role="group" aria-label="View">
           {(
             [
-              ['week', 'Week'],
+              ...(isDesktop ? ([['week', 'Week']] as const) : []),
               ['lists', 'Lists'],
+              ['season', 'Season'],
             ] as const
           ).map(([v, label]) => (
             <button
               key={v}
               type="button"
               onClick={() => setParams({ view: v })}
-              aria-pressed={view === v}
+              aria-pressed={shownView === v}
               className={clsx(
                 'rounded-full border px-3 py-1 text-sm',
-                view === v
+                shownView === v
                   ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900'
                   : 'border-stone-300 dark:border-stone-600 text-stone-700 dark:text-stone-300',
               )}
@@ -107,9 +111,11 @@ function TasksBoard() {
             </button>
           ))}
         </div>
-      )}
+      }
 
-      {isDesktop && view === 'week' ? (
+      {view === 'season' ? (
+        <SeasonBoard today={date} />
+      ) : isDesktop && view === 'week' ? (
         <WeekBoard today={date} />
       ) : (
         <>

@@ -7,6 +7,7 @@ import { createPerson, setCurrentPerson, updatePerson } from '@/state/people'
 import { addCategory, setBucketName } from '@/state/taskActions'
 import { setDayHours, setWorkDays } from '@/state/planActions'
 import { dayHoursOf } from '@/engine/effort'
+import { WorkPattern } from './WorkPattern'
 import { workDaysOf } from '@/engine/plan'
 import { bucketName } from '@/engine/tasks'
 import { CATEGORIES } from '@/model/categories'
@@ -54,6 +55,7 @@ export function PeopleCard() {
                 {p.active ? 'Retire' : 'Reactivate'}
               </Button>
             </span>
+            {p.active && <WorkPattern person={p} />}
           </li>
         ))}
       </ul>

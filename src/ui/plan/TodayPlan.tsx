@@ -16,7 +16,8 @@ import type { Task } from '@/model/types'
 import { backToList, keepForToday, rainDay } from '@/state/planActions'
 import { Button, Card } from '@/ui/components'
 import { QuickAdd } from '@/ui/tasks/QuickAdd'
-import { PlanRow, Rolled, useMe, type Notice } from './PlanParts'
+import { PlanChip, PlanRow, Rolled, useMe, type Notice } from './PlanParts'
+import { seasonPlan } from '@/engine/season'
 import { shortNamer } from '@/engine/people'
 
 /**
@@ -44,6 +45,8 @@ export function TodayPlan({
   const [opened, setOpened] = useState<string | null>(null)
   const [ahead, setAhead] = useState(false)
   const nextCount = plan.next.reduce((n, d) => n + d.open.length, 0)
+  // Work the season planner put on this week that has no day yet.
+  const noDay = (seasonPlan(state, today).weeks[0]?.items ?? []).filter((i) => !i.task.plannedFor)
   const short = shortNamer(state)
   const nameOf = (id: string) => {
     const p = state.people[id]
@@ -193,6 +196,44 @@ export function TodayPlan({
         <h2 className="font-semibold">{rest.length > 0 ? 'The rest of the week' : 'Coming up'}</h2>
         <ul className="mt-1 divide-y divide-stone-100 dark:divide-stone-800">
           {rest.map((d) => dayRow(d, dayLong(d.date, today, plan.today)))}
+          {noDay.length > 0 && (
+            <li className="py-1.5">
+              <button
+                type="button"
+                onClick={() => setOpened((o) => (o === 'no-day' ? null : 'no-day'))}
+                aria-expanded={opened === 'no-day'}
+                className="flex w-full items-baseline gap-2 text-left"
+              >
+                <span className="w-20 shrink-0 font-medium">No day yet</span>
+                <span className="shrink-0 text-sm tabular-nums text-stone-500 dark:text-stone-400">
+                  {noDay.length}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm text-stone-600 dark:text-stone-300">
+                  {noDay.map((i) => i.task.title).join(' · ')}
+                </span>
+              </button>
+              {opened === 'no-day' && (
+                <ul className="mt-1 space-y-1.5 pl-2">
+                  <li className="text-xs text-stone-500 dark:text-stone-400">
+                    Planned for this week in the Season view. Give each a day.
+                  </li>
+                  {noDay.map(({ task, parent }) => (
+                    <li key={task.id} className="text-sm">
+                      <span className="mr-1">
+                        {parent && (
+                          <span className="text-stone-500 dark:text-stone-400">
+                            {parent.title} ·{' '}
+                          </span>
+                        )}
+                        {task.title}
+                      </span>
+                      <PlanChip task={task} today={today} notify={notify} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          )}
           <li className="py-1.5">
             <button
               type="button"

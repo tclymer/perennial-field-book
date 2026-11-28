@@ -255,6 +255,7 @@ export const farmPatch = z.object({
   costItemMap: z.record(id, z.record(short.min(1), short)).optional(),
   workDays: z.array(z.number().int().min(1).max(7)).max(7).optional(),
   dayHours: z.number().min(1).max(24).optional(),
+  weekCrew: z.record(isoDate, z.record(id, z.number().int().min(0).max(7))).optional(),
 })
 
 /**
@@ -316,11 +317,22 @@ export const personCreate = z.object({
   active: z.boolean().optional(),
   email: short.optional(),
 })
+const weekdays = z.array(z.number().int().min(1).max(7)).max(7)
 export const personPatch = z.object({
   id,
   name: short.min(1).optional(),
   active: z.boolean().optional(),
   email: short.nullable().optional(),
+  workDays: weekdays.nullable().optional(),
+  dayHours: z.number().min(1).max(24).nullable().optional(),
+  seasonal: z
+    .object({
+      months: z.array(z.number().int().min(1).max(12)).max(12),
+      workDays: weekdays,
+      dayHours: z.number().min(1).max(24).optional(),
+    })
+    .nullable()
+    .optional(),
 })
 
 const taskTitle = z.string().min(1).max(200)
@@ -362,6 +374,7 @@ export const taskPatch = z.object({
   intervalDays: z.number().int().min(1).max(3660).nullable().optional(),
   restUntil: isoDate.nullable().optional(),
   plannedFor: isoDate.nullable().optional(),
+  plannedWeek: isoDate.nullable().optional(),
   estimatedMinutes: minutes.nullable().optional(),
   crew: z.number().int().min(1).max(20).nullable().optional(),
   repeatsYearly: z.boolean().nullable().optional(),

@@ -214,6 +214,12 @@ export interface Person extends Stamped {
   active: boolean
   /** Set when the person was created from a Google sign-in, so devices match them again. */
   email?: string
+  /** ISO weekdays they usually work; absent, the farm's working days (DESIGN.md §3.11). */
+  workDays?: number[]
+  /** Hours in their working day; absent, the farm's. */
+  dayHours?: number
+  /** A different pattern for some months: winter hours, say. */
+  seasonal?: { months: number[]; workDays: number[]; dayHours?: number }
 }
 
 export interface Task extends Stamped {
@@ -238,6 +244,8 @@ export interface Task extends Stamped {
   restUntil?: string
   /** The working day it is planned for (DESIGN.md §3.10). Unfinished, it shows on today. */
   plannedFor?: string
+  /** The Monday of the week it is placed on in the season planner (DESIGN.md §3.11). */
+  plannedWeek?: string
   /** The person who added it, so "why is this on my list" has an answer. */
   addedBy?: string
   /** Default log duration; a recurring task with one logs on a single tap. */
@@ -325,6 +333,8 @@ export interface FarmMeta {
   workDays?: number[]
   /** Hours in a working day, which turns "2 days" into hours. Absent: 8. */
   dayHours?: number
+  /** Days each person is available in a given week, by the week's Monday then person id. */
+  weekCrew?: Record<string, Record<string, number>>
 }
 
 /**

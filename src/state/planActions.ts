@@ -6,7 +6,9 @@ import type { NewEvent } from '@/events/types'
 import { live } from '@/events/reduce'
 import { newId } from '@/model/ids'
 import { nextWorkDay, planDay, weekPlan, workDaysOf } from '@/engine/plan'
-import { isHolder, isProject } from '@/engine/tasks'
+import { addDays, isHolder, isProject, openSteps } from '@/engine/tasks'
+import { mondayOf, weekOfTask } from '@/engine/season'
+import type { Task } from '@/model/types'
 import { ensureCurrentPerson } from './people'
 import { useFarmStore } from './store'
 import { closingLog, completeTask, parentReopening } from './taskActions'
@@ -25,8 +27,80 @@ export function planTask(id: string, day: string | null): NewEvent[] {
   if (!t) return []
   // A holder's steps go on days, never the holder itself.
   if (day && isHolder(state(), t)) return []
-  commit([{ type: 'task.patch', payload: { id, plannedFor: day } }])
-  return [{ type: 'task.patch', payload: { id, plannedFor: t.plannedFor ?? null } }]
+  // A day in another week than the one it was placed on moves it to that week.
+  const leaves = !!day && !!t.plannedWeek && mondayOf(day) !== t.plannedWeek
+  commit([
+    {
+      type: 'task.patch',
+      payload: { id, plannedFor: day, ...(leaves ? { plannedWeek: null } : {}) },
+    },
+  ])
+  return [
+    {
+      type: 'task.patch',
+      payload: {
+        id,
+        plannedFor: t.plannedFor ?? null,
+        ...(leaves ? { plannedWeek: t.plannedWeek } : {}),
+      },
+    },
+  ]
+}
+
+/**
+ * Put a task on a week of the season planner, or take it off (DESIGN.md §3.11). A holder
+ * puts each of its open steps that is on no week there; taken off, its steps on that week
+ * come off with it.
+ */
+export function placeOnWeek(id: string, monday: string | null): NewEvent[] {
+  const s = state()
+  const t = s.tasks[id]
+  if (!t) return []
+  const events: NewEvent[] = []
+  const undo: NewEvent[] = []
+  const place = (task: Task) => {
+    const off = !!task.plannedFor && mondayOf(task.plannedFor) !== monday
+    events.push({
+      type: 'task.patch',
+      payload: { id: task.id, plannedWeek: monday, ...(off ? { plannedFor: null } : {}) },
+    })
+    undo.push({
+      type: 'task.patch',
+      payload: {
+        id: task.id,
+        plannedWeek: task.plannedWeek ?? null,
+        ...(off ? { plannedFor: task.plannedFor } : {}),
+      },
+    })
+  }
+  if (isHolder(s, t)) {
+    const steps = openSteps(s, t.id)
+    const chosen = monday
+      ? steps.filter((step) => !weekOfTask(step))
+      : steps.filter((step) => step.plannedWeek && !step.plannedFor)
+    chosen.forEach(place)
+  } else if (
+    (t.plannedWeek ?? null) !== monday ||
+    (t.plannedFor && mondayOf(t.plannedFor) !== monday)
+  ) {
+    place(t)
+  }
+  if (events.length) commit(events)
+  return undo
+}
+
+/** Days a person is available in one week, or back to their usual pattern with null. */
+export function setWeekCrew(monday: string, personId: string, days: number | null): void {
+  const all = { ...(state().farm?.weekCrew ?? {}) }
+  const week = { ...(all[monday] ?? {}) }
+  if (days === null) delete week[personId]
+  else week[personId] = days
+  if (Object.keys(week).length) all[monday] = week
+  else delete all[monday]
+  // Weeks long past are dropped as the record is rewritten.
+  const cutoff = addDays(new Date().toISOString().slice(0, 10), -60)
+  for (const k of Object.keys(all)) if (k < cutoff) delete all[k]
+  commit([{ type: 'farm.patch', payload: { weekCrew: all } }])
 }
 
 /** Still on: plan it for today, which starts its count again. */
@@ -34,9 +108,17 @@ export function keepForToday(id: string, today: string): NewEvent[] {
   return planTask(id, planDay(today, workDaysOf(state().farm)))
 }
 
-/** Still on, no: off the day and back in its list. */
+/** Still on, no: off the day, and off its week, back in its list. */
 export function backToList(id: string): NewEvent[] {
-  return planTask(id, null)
+  const t = state().tasks[id]
+  if (!t) return []
+  commit([{ type: 'task.patch', payload: { id, plannedFor: null, plannedWeek: null } }])
+  return [
+    {
+      type: 'task.patch',
+      payload: { id, plannedFor: t.plannedFor ?? null, plannedWeek: t.plannedWeek ?? null },
+    },
+  ]
 }
 
 /** "I'll take it": the person holding this phone becomes the owner. */

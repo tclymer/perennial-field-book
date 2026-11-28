@@ -18,6 +18,7 @@ import { backToList, keepForToday, planTask } from '@/state/planActions'
 import { Button, Card } from '@/ui/components'
 import { QuickAdd } from '@/ui/tasks/QuickAdd'
 import { TASK_DRAG_TYPE } from '@/ui/tasks/useTaskDrag'
+import { seasonPlan, type SeasonItem } from '@/engine/season'
 import { PlanRow, Rolled, usePlanNotices } from './PlanParts'
 
 /** The lists the tray offers for planning, in the order they are usually drawn from. */
@@ -38,6 +39,9 @@ export function WeekBoard({ today }: { today: string }) {
   const [over, setOver] = useState<string | null>(null)
   const planName = dayLong(plan.today, today, plan.today).toLowerCase()
   const workDays = [...workDaysOf(state.farm)].sort((a, b) => a - b)
+  // Work placed on this week or next in the season planner waits at the top of the tray.
+  const season = seasonPlan(state, today)
+  const placedUpTo = season.weeks[1]?.monday ?? ''
 
   const dropOn = (day: string | null) => (e: DragEvent) => {
     const id = e.dataTransfer.getData(TASK_DRAG_TYPE)
@@ -126,8 +130,10 @@ export function WeekBoard({ today }: { today: string }) {
           <p className="text-xs text-stone-500 dark:text-stone-400">
             Drag onto a day. Drag a day's task back here to take it off.
           </p>
+          <PlacedOnWeek label="Planned for this week" items={season.weeks[0]?.items ?? []} />
+          <PlacedOnWeek label="Planned for next week" items={season.weeks[1]?.items ?? []} />
           {TRAY.map((b) => (
-            <TrayList key={b} bucket={b} />
+            <TrayList key={b} bucket={b} before={placedUpTo} />
           ))}
         </Card>
 
@@ -243,7 +249,7 @@ function DayColumn({
   )
 }
 
-function TrayItem({ task }: { task: Task }) {
+function TrayItem({ task, label }: { task: Task; label?: string }) {
   return (
     <li
       draggable
@@ -254,19 +260,50 @@ function TrayItem({ task }: { task: Task }) {
       className="cursor-grab truncate rounded border border-stone-200 px-2 py-1 text-sm hover:border-lime-600 dark:border-stone-700"
       title={task.title}
     >
-      {task.title}
+      {label ?? task.title}
     </li>
   )
 }
 
-/** One list in the tray: its open tasks with no day, each draggable onto one. */
-function TrayList({ bucket }: { bucket: Bucket }) {
+/** Work placed on a week in the season planner and on no day yet, ready for days. */
+function PlacedOnWeek({ label, items }: { label: string; items: SeasonItem[] }) {
+  const loose = items.filter((i) => !i.task.plannedFor)
+  if (loose.length === 0) return null
+  return (
+    <section className="mt-3">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-lime-800 dark:text-lime-300">
+        {label}
+      </h3>
+      <ul className="mt-1 space-y-1">
+        {loose.map(({ task, parent }) => (
+          <TrayItem
+            key={task.id}
+            task={task}
+            label={parent ? `${parent.title} · ${task.title}` : undefined}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * One list in the tray: its open tasks with no day, each draggable onto one. Work placed on a
+ * week up to `before` is shown above instead.
+ */
+function TrayList({ bucket, before }: { bucket: Bucket; before: string }) {
   const state = useFarmStore((s) => s.state)
   const [all, setAll] = useState(false)
   const byOrder = (a: Task, b: Task) => a.order - b.order || a.createdAt - b.createdAt
+  const waiting = (t: Task) => !!t.plannedWeek && t.plannedWeek <= before
   const tasks = live
     .tasks(state)
     .filter((t) => t.bucket === bucket && !t.projectId && !t.done && !isOnADay(state, t))
+    .filter((t) => !waiting(t))
+    .filter(
+      (t) =>
+        !isHolder(state, t) || openSteps(state, t.id).some((s) => !s.plannedFor && !waiting(s)),
+    )
     .sort(byOrder)
   if (tasks.length === 0) return null
   const shown = all ? tasks : tasks.slice(0, 8)
@@ -285,7 +322,7 @@ function TrayList({ bucket }: { bucket: Bucket }) {
               </p>
               <ul className="mt-1 space-y-1 border-l-2 border-stone-200 pl-2 dark:border-stone-700">
                 {openSteps(state, t.id)
-                  .filter((step) => !step.plannedFor)
+                  .filter((step) => !step.plannedFor && !waiting(step))
                   .sort(byOrder)
                   .map((step) => (
                     <TrayItem key={step.id} task={step} />

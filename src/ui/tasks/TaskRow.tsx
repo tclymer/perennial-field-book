@@ -13,6 +13,7 @@ import { useTaskDrag, type DropIndicator } from './useTaskDrag'
 import { shortNamer } from '@/engine/people'
 import { dayHoursOf, describeEstimate, formatSize, projectSize } from '@/engine/effort'
 import { lastYearHours, lastYearText, yearlyNote } from '@/engine/yearly'
+import { weekLabel } from '@/engine/season'
 
 /** "last done 3 days ago", "never done", for a recurring task. */
 export function lastDoneText(
@@ -105,6 +106,9 @@ export function TaskRow({
     if (estimate) chips.push({ text: estimate, tone: 'muted' })
     const before = lastYearHours(state, task)
     if (before) chips.push({ text: lastYearText(before), tone: 'muted' })
+  }
+  if (task.plannedWeek && !task.plannedFor && !task.done) {
+    chips.push({ text: `week of ${weekLabel(task.plannedWeek)}`, tone: 'muted' })
   }
   if (task.season) chips.push({ text: task.season, tone: 'muted' })
   if (task.needsDiscussion) chips.push({ text: 'discuss', tone: 'warn' })

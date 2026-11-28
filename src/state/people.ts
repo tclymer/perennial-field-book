@@ -26,7 +26,14 @@ export function createPerson(name: string, email?: string): string {
 
 export function updatePerson(
   id: string,
-  patch: { name?: string; active?: boolean; email?: string | null },
+  patch: {
+    name?: string
+    active?: boolean
+    email?: string | null
+    workDays?: number[] | null
+    dayHours?: number | null
+    seasonal?: { months: number[]; workDays: number[]; dayHours?: number } | null
+  },
 ) {
   useFarmStore.getState().commit([{ type: 'person.patch', payload: { id, ...patch } }])
 }
